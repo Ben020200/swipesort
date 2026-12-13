@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Permissions -->
+    <string name="perm_title">Zugriff auf deine Fotos</string>
+    <string name="perm_body">SwipeSort braucht Zugriff auf alle Fotos auf diesem Gerät, damit du sie sortieren kannst. Nichts verlässt dein Handy: Die App hat keine Internetberechtigung.</string>
+    <string name="perm_grant">Zugriff erlauben</string>
+    <string name="perm_denied_body">Der Zugriff wurde abgelehnt. Öffne die App-Einstellungen, gehe zu Berechtigungen → Fotos und Videos und wähle „Alle zulassen“.</string>
+    <string name="perm_open_settings">Einstellungen öffnen</string>
+    <string name="perm_partial_title">Nur einige Fotos freigegeben</string>
+    <string name="perm_partial_body">Du hast SwipeSort nur ausgewählte Fotos freigegeben. Um deine ganze Mediathek zu sortieren, braucht die App Zugriff auf alle Fotos. Wähle in den Einstellungen Berechtigungen → Fotos und Videos → Alle zulassen.</string>
+    <string name="perm_partial_retry">Alle Fotos erlauben</string>
+
+    <!-- Swipe screen -->
+    <string name="loading">Deine Fotos werden geladen…</string>
+    <string name="swipe_keep">Behalten</string>
+    <string name="swipe_delete">Löschen</string>
+    <string name="album_not_set">Kein Album festgelegt</string>
+    <string name="album_not_set_hint">Lege in den Einstellungen ein Album für Wischen nach oben und unten fest.</string>
+    <string name="all_done_title">Alles erledigt 🎉</string>
+    <string name="all_done_body">Es gibt keine Fotos mehr zu sortieren.</string>
+    <string name="all_done_pending">Beende die Sitzung, um deine Entscheidungen anzuwenden.</string>
+    <string name="finish_session">Sitzung beenden</string>
+    <string name="finish_session_count">Sitzung beenden (%1$d)</string>
+    <string name="settings">Einstellungen</string>
+    <string name="file_date_hint">Dateidatum</string>
+    <string name="image_unreadable">Dieses Bild kann nicht gelesen werden und wurde übersprungen.</string>
+    <string name="photo_cd">Foto %1$s</string>
+    <string name="close">Schließen</string>
+    <string name="back">Zurück</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="ok">OK</string>
+
+    <!-- Stats -->
+    <string name="stats_left">Übrig</string>
+    <string name="stats_session">Diese Sitzung</string>
+    <string name="stats_total">Sortiert</string>
+    <string name="stats_freed">Frei</string>
+    <string name="size_mb">%1$s MB</string>
+
+    <!-- Leaving with pending items -->
+    <string name="leave_title">Sitzung beenden?</string>
+    <string name="leave_body">%1$d Fotos warten darauf, gelöscht oder verschoben zu werden. Sitzung jetzt beenden? Wenn du gehst, bleiben sie für das nächste Mal vorgemerkt.</string>
+    <string name="leave_finish">Jetzt beenden</string>
+    <string name="leave_later">Verlassen</string>
+
+    <!-- First run -->
+    <string name="first_run_title">Bevor du loslegst</string>
+    <string name="first_run_body">Wische nach rechts zum Behalten, nach links zum Löschen, nach oben oder unten, um ein Foto in eines deiner zwei Alben zu verschieben. Auf deinem Handy ändert sich nichts, bis du die Sitzung beendest.\n\nWichtig: Wenn du ein Foto auf diesem Gerät löschst, wird die in Google Fotos gesicherte Kopie möglicherweise nicht gelöscht. Prüfe Google Fotos separat.</string>
+    <string name="first_run_ok">Verstanden</string>
+
+    <!-- Review & apply -->
+    <string name="review_title">Sitzung prüfen</string>
+    <string name="review_hint">Tippe auf ein Foto, um es doch zu behalten.</string>
+    <string name="review_trash_none">Keine Fotos zum Löschen.</string>
+    <string name="review_move_line">%1$d → %2$s</string>
+    <string name="review_moves_header">Zum Verschieben</string>
+    <string name="review_trash_header">Zum Löschen</string>
+    <string name="review_apply">Änderungen anwenden</string>
+    <string name="review_nothing">Nichts anzuwenden. Deine Sitzung ist auf dem neuesten Stand.</string>
+    <string name="review_trash_note">Gelöschte Fotos landen im System-Papierkorb „Kürzlich gelöscht“ und lassen sich dort wiederherstellen. In Google Fotos gesicherte Kopien werden möglicherweise nicht gelöscht. Prüfe das separat.</string>
+    <string name="review_rescued">%1$s wird behalten</string>
+    <string name="applying">Änderungen werden angewendet…</string>
+    <string name="result_title">Sitzung beendet</string>
+    <string name="result_moves_cancelled">Das Verschieben wurde abgebrochen. Diese Fotos bleiben für die nächste Sitzung vorgemerkt.</string>
+    <string name="result_trash_cancelled">Das Löschen wurde abgebrochen. Diese Fotos bleiben für die nächste Sitzung vorgemerkt.</string>
+    <string name="result_nothing">Es waren keine Änderungen nötig.</string>
+    <string name="continue_sorting">Weiter sortieren</string>
+    <plurals name="review_trash_count">
+        <item quantity="one">%1$d Foto · %2$s MB</item>
+        <item quantity="other">%1$d Fotos · %2$s MB</item>
+    </plurals>
+    <plurals name="result_moved">
+        <item quantity="one">%d Foto verschoben</item>
+        <item quantity="other">%d Fotos verschoben</item>
+    </plurals>
+    <plurals name="result_trashed">
+        <item quantity="one">%1$d Foto in den Papierkorb verschoben, %2$s MB frei</item>
+        <item quantity="other">%1$d Fotos in den Papierkorb verschoben, %2$s MB frei</item>
+    </plurals>
+    <plurals name="result_move_failed">
+        <item quantity="one">%d Foto konnte nicht verschoben werden und bleibt vorgemerkt.</item>
+        <item quantity="other">%d Fotos konnten nicht verschoben werden und bleiben vorgemerkt.</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_albums">Alben</string>
+    <string name="settings_album_up">Nach oben wischen</string>
+    <string name="settings_album_down">Nach unten wischen</string>
+    <string name="settings_album_none">Nicht festgelegt</string>
+    <string name="settings_choose_album">Album wählen</string>
+    <string name="settings_existing_folders">Vorhandene Ordner</string>
+    <string name="settings_no_folders">Keine Ordner unter DCIM oder Pictures gefunden.</string>
+    <string name="settings_new_album">Neues Album</string>
+    <string name="settings_new_album_name">Albumname</string>
+    <string name="settings_new_album_info">Wird als Pictures/%1$s angelegt, sobald das erste Foto dorthin verschoben wird.</string>
+    <string name="settings_create">Anlegen</string>
+    <string name="settings_invalid_name">Erlaubt sind Buchstaben, Zahlen, Leerzeichen, - und _ (max. 60 Zeichen).</string>
+    <string name="settings_same_album">Oben und unten brauchen unterschiedliche Alben.</string>
+    <string name="settings_folders_note">Android erlaubt Apps nur, Fotos in Ordner unter DCIM oder Pictures zu verschieben.</string>
+    <string name="settings_clear">Entfernen</string>
+    <string name="settings_about">Über</string>
+    <string name="settings_about_body">Alles bleibt auf deinem Gerät. SwipeSort hat keine Internetberechtigung.</string>
+    <string name="settings_google_photos">Löschen auf diesem Gerät löscht die in Google Fotos gesicherte Kopie möglicherweise nicht. Prüfe Google Fotos separat.</string>
+    <plurals name="settings_folder_count">
+        <item quantity="one">%d Foto</item>
+        <item quantity="other">%d Fotos</item>
+    </plurals>
+</resources>
