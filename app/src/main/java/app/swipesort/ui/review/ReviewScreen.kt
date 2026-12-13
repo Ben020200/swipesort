@@ -31,8 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -45,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -66,8 +63,6 @@ fun ReviewScreen(vm: ReviewViewModel, onBack: () -> Unit, onDone: () -> Unit) {
     val trash by vm.pendingTrash.collectAsStateWithLifecycle()
     val moves by vm.pendingMoves.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val resources = LocalResources.current
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         vm.onConsentResult(it.resultCode == Activity.RESULT_OK)
@@ -77,12 +72,6 @@ fun ReviewScreen(vm: ReviewViewModel, onBack: () -> Unit, onDone: () -> Unit) {
         if (s is ApplyState.NeedsConsent && !s.launched) {
             vm.onDialogLaunched()
             launcher.launch(IntentSenderRequest.Builder(s.sender).build())
-        }
-    }
-    LaunchedEffect(vm) {
-        vm.rescued.collect {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(resources.getString(R.string.review_rescued, it))
         }
     }
 
@@ -104,7 +93,6 @@ fun ReviewScreen(vm: ReviewViewModel, onBack: () -> Unit, onDone: () -> Unit) {
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (val s = state) {

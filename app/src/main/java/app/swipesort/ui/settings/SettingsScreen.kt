@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -97,6 +98,16 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             SectionTitle(stringResource(R.string.settings_about))
             Text(stringResource(R.string.settings_about_body), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             Text(stringResource(R.string.settings_google_photos), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            val context = LocalContext.current
+            val version = remember {
+                runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+            }
+            Text(
+                stringResource(R.string.settings_version, version ?: "?"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
     }
 

@@ -14,20 +14,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,18 +40,15 @@ fun SwipeRoute(
     val deck by vm.deck.collectAsStateWithLifecycle()
     val albums by vm.albums.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val resources = LocalResources.current
     val activity = LocalActivity.current
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
 
+    // No pop-ups over the photo. Swiping towards an album that isn't set up opens the settings instead.
     LaunchedEffect(vm) {
         vm.events.collect { e ->
-            val msg = when (e) {
-                SwipeEvent.AlbumNotSet -> R.string.album_not_set_hint
+            when (e) {
+                SwipeEvent.AlbumNotSet -> onSettings()
             }
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(resources.getString(msg))
         }
     }
 
@@ -80,7 +73,7 @@ fun SwipeRoute(
     }
 
     // No app bar: every pixel goes to the photo. Stats and the settings button share one row.
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp),

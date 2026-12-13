@@ -12,12 +12,10 @@ import app.swipesort.domain.DecisionEngine
 import app.swipesort.domain.DecisionType
 import app.swipesort.domain.MoveReport
 import app.swipesort.domain.SessionApplier
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -62,14 +60,11 @@ class ReviewViewModel(
     private val _state = MutableStateFlow<ApplyState>(ApplyState.Idle)
     val state: StateFlow<ApplyState> = _state.asStateFlow()
 
-    private val _rescued = Channel<String>(Channel.BUFFERED)
-    val rescued = _rescued.receiveAsFlow()
-
     private val steps = ArrayDeque<Step>()
     private var summary = ApplySummary()
 
     fun rescue(decision: Decision) {
-        viewModelScope.launch { if (engine.rescue(decision.mediaId)) _rescued.send(decision.displayName) }
+        viewModelScope.launch { engine.rescue(decision.mediaId) }
     }
 
     /**
