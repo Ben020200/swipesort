@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.swipesort.data.MediaRepository
+import app.swipesort.data.RoomDecisionStore
 import app.swipesort.data.SettingsRepository
 import app.swipesort.domain.AlbumConfig
 import app.swipesort.domain.DecisionEngine
@@ -11,6 +12,7 @@ import app.swipesort.domain.MediaIndexEntry
 import app.swipesort.domain.MediaItem
 import app.swipesort.domain.StackBuilder
 import app.swipesort.domain.SwipeDirection
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +20,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -42,18 +46,42 @@ sealed interface SwipeEvent {
  * Holds the ordered stack. The full ordering comes from a cheap index of all images; full details are
  * loaded in small pages just ahead of the top card, so 20k+ libraries stay fast and light.
  */
+data class Stats(val remaining: Int?, val sortedThisSession: Int, val sortedTotal: Int, val freedBytes: Long)
+
 class SwipeViewModel(
     private val media: MediaRepository,
     private val settings: SettingsRepository,
     private val engine: DecisionEngine,
-    pendingCount: Flow<Int>,
+    store: RoomDecisionStore,
 ) : ViewModel() {
-
-    /** Photos waiting for the end-of-session batch (trash + moves). */
-    val pending: StateFlow<Int> = pendingCount.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private val _deck = MutableStateFlow<DeckState>(DeckState.Loading)
     val deck: StateFlow<DeckState> = _deck.asStateFlow()
+
+    /** Photos waiting for the end-of-session batch (trash + moves). */
+    val pending: StateFlow<Int> = store.observePendingCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val sortedThisSession: Flow<Int> = settings.sessionStartedAt.flatMapLatest { store.observeCountSince(it) }
+
+    val stats: StateFlow<Stats?> = combine(
+        _deck,
+        sortedThisSession,
+        store.observeCount(),
+        store.observeFreedBytes(),
+    ) { deck, session, total, freed ->
+        Stats(
+            remaining = when (deck) {
+                is DeckState.Ready -> deck.remaining
+                DeckState.Empty -> 0
+                DeckState.Loading -> null
+            },
+            sortedThisSession = session,
+            sortedTotal = total,
+            freedBytes = freed,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
 
     private val _events = Channel<SwipeEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -69,6 +97,7 @@ class SwipeViewModel(
     private var refillJob: Job? = null
 
     init {
+        viewModelScope.launch { settings.ensureSessionStarted() }
         reload()
         // Album folders are excluded from the stack, so a changed album means a new stack.
         viewModelScope.launch { settings.albums.drop(1).collect { reload() } }
@@ -79,7 +108,9 @@ class SwipeViewModel(
         refillJob?.cancel()
         loadJob = viewModelScope.launch {
             _deck.value = DeckState.Loading
-            val index = media.loadIndex()
+            val index = runCatching { media.loadIndex() }
+                .onFailure { Log.e(MediaRepository.TAG, "Loading the library failed", it) }
+                .getOrDefault(emptyList())
             val decided = engine.decidedIds()
             val albums = settings.albums.first()
             order = StackBuilder.build(index, decided + skippedThisRun, albums.paths)

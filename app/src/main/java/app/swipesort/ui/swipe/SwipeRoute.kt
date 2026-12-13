@@ -39,8 +39,8 @@ fun SwipeRoute(
     vm: SwipeViewModel,
     onFinishSession: () -> Unit,
     onSettings: () -> Unit,
-    topContent: @Composable () -> Unit = {},
 ) {
+    val stats by vm.stats.collectAsStateWithLifecycle()
     val deck by vm.deck.collectAsStateWithLifecycle()
     val albums by vm.albums.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
@@ -94,7 +94,7 @@ fun SwipeRoute(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            topContent()
+            StatsBar(stats)
             DeckArea(
                 deck = deck,
                 albums = albums,

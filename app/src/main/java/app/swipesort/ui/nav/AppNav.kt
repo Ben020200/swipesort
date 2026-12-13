@@ -36,7 +36,7 @@ fun AppNav(container: AppContainer) {
     NavHost(nav, startDestination = Routes.SWIPE) {
         composable(Routes.SWIPE) {
             val vm: SwipeViewModel = viewModel {
-                SwipeViewModel(container.media, container.settings, container.engine, container.store.observePendingCount())
+                SwipeViewModel(container.media, container.settings, container.engine, container.store)
             }
             SwipeRoute(
                 vm = vm,
