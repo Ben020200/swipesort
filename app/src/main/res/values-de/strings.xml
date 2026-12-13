@@ -4,7 +4,7 @@
     <string name="perm_title">Zugriff auf deine Fotos</string>
     <string name="perm_body">SwipeSort braucht Zugriff auf alle Fotos auf diesem Gerät, damit du sie sortieren kannst. Nichts verlässt dein Handy: Die App hat keine Internetberechtigung.</string>
     <string name="perm_grant">Zugriff erlauben</string>
-    <string name="perm_denied_body">Der Zugriff wurde abgelehnt. Öffne die App-Einstellungen, gehe zu Berechtigungen → Fotos und Videos und wähle „Alle zulassen“.</string>
+    <string name="perm_denied_body">Der Zugriff wurde abgelehnt. Öffne die App-Einstellungen, gehe zu Berechtigungen und erlaube den Zugriff auf Fotos (ab Android 13: Fotos und Videos → Alle zulassen).</string>
     <string name="perm_open_settings">Einstellungen öffnen</string>
     <string name="perm_partial_title">Nur einige Fotos freigegeben</string>
     <string name="perm_partial_body">Du hast SwipeSort nur ausgewählte Fotos freigegeben. Um deine ganze Mediathek zu sortieren, braucht die App Zugriff auf alle Fotos. Wähle in den Einstellungen Berechtigungen → Fotos und Videos → Alle zulassen.</string>

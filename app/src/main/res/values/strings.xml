@@ -6,7 +6,7 @@
     <string name="perm_title">Access to your photos</string>
     <string name="perm_body">SwipeSort needs access to all photos on this device so you can sort them. Nothing leaves your phone: the app has no internet permission.</string>
     <string name="perm_grant">Allow access</string>
-    <string name="perm_denied_body">Access was denied. Open the app settings, go to Permissions → Photos and videos, and choose \"Allow all\".</string>
+    <string name="perm_denied_body">Access was denied. Open the app settings, go to Permissions, and allow access to photos (on Android 13+: Photos and videos → Allow all).</string>
     <string name="perm_open_settings">Open settings</string>
     <string name="perm_partial_title">Only some photos are allowed</string>
     <string name="perm_partial_body">You gave SwipeSort access to selected photos only. To sort your whole library it needs access to all photos. In settings, choose Permissions → Photos and videos → Allow all.</string>

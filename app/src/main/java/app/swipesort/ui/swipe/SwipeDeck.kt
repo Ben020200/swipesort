@@ -58,16 +58,16 @@ import app.swipesort.ui.theme.SwipeColors
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
-/** Lets buttons trigger the same fly-out animation as a finger swipe. */
+/** Lets buttons trigger the same fly-out animation as a finger swipe. Only the top card listens. */
 @Stable
 class DeckController {
-    var requested by mutableStateOf<SwipeDirection?>(null)
-        internal set
+    internal val requests = Channel<SwipeDirection>(Channel.CONFLATED)
 
     fun swipe(direction: SwipeDirection) {
-        requested = direction
+        requests.trySend(direction)
     }
 }
 
@@ -183,10 +183,10 @@ private fun TopCard(
     }
 
     // Button-triggered swipes.
-    LaunchedEffect(controller.requested) {
-        val dir = controller.requested ?: return@LaunchedEffect
-        controller.requested = null
-        if (!flying && canSwipe(dir)) flyOut(dir)
+    LaunchedEffect(controller) {
+        for (dir in controller.requests) {
+            if (!flying && offset == Offset.Zero && canSwipe(dir)) flyOut(dir)
+        }
     }
 
     PhotoCard(

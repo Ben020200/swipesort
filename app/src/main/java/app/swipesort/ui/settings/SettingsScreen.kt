@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -42,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -191,6 +193,7 @@ private fun FolderList(folders: List<FolderInfo>?, onPicked: (Album) -> Unit) {
             else -> LazyColumn(Modifier.fillMaxWidth()) {
                 items(folders, key = { it.relativePath }) { f ->
                     ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable { onPicked(Album(f.relativePath)) },
                         headlineContent = { Text(f.relativePath.trimEnd('/')) },
                         supportingContent = { Text(pluralStringResource(R.plurals.settings_folder_count, f.count, f.count)) },
