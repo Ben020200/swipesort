@@ -23,6 +23,7 @@ data class DecisionEntity(
     val sourcePath: String?,
     val targetPath: String?,
     val completedAt: Long?,
+    val copyUri: String? = null,
 ) {
     fun toDomain() = Decision(
         mediaId = mediaId,
@@ -36,6 +37,7 @@ data class DecisionEntity(
         sourcePath = sourcePath,
         targetPath = targetPath,
         completedAt = completedAt,
+        copyUri = copyUri,
     )
 
     companion object {
@@ -51,6 +53,7 @@ data class DecisionEntity(
             sourcePath = d.sourcePath,
             targetPath = d.targetPath,
             completedAt = d.completedAt,
+            copyUri = d.copyUri,
         )
     }
 }

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.swipesort.R
 import app.swipesort.domain.Album
+import app.swipesort.domain.MoveRules
 import app.swipesort.domain.Decision
 import app.swipesort.ui.components.MediaFormat
 import app.swipesort.ui.theme.SwipeColors
@@ -145,6 +146,14 @@ private fun ReviewContent(
                         SectionHeader(stringResource(R.string.review_moves_header), SwipeColors.AlbumUp)
                         moves.groupBy { it.targetPath }.forEach { (path, list) ->
                             Text(stringResource(R.string.review_move_line, list.size, Album.of(path)?.name ?: path.orEmpty()))
+                        }
+                        if (moves.any { it.copyUri != null || MoveRules.requiresCopy(it.sourcePath) }) {
+                            Text(
+                                stringResource(R.string.review_copy_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
                         }
                     }
                 }
@@ -241,6 +250,13 @@ private fun ResultContent(summary: ApplySummary, onDone: () -> Unit) {
                     )
                 }
                 if (summary.trashCancelled) Text(stringResource(R.string.result_trash_cancelled))
+                if (summary.copiesAwaitingTrash > 0) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.result_copies_waiting, summary.copiesAwaitingTrash, summary.copiesAwaitingTrash,
+                        ),
+                    )
+                }
             }
         }
         Spacer(Modifier.height(24.dp))

@@ -39,7 +39,6 @@ sealed interface DeckState {
 
 sealed interface SwipeEvent {
     data object AlbumNotSet : SwipeEvent
-    data object ImageUnreadable : SwipeEvent
 }
 
 /**
@@ -140,12 +139,11 @@ class SwipeViewModel(
         scheduleRefill()
     }
 
-    /** Coil reported a decode failure: corrupt or unreadable file. Log it and skip it for this run. */
+    /** Coil reported a decode failure: corrupt or unreadable file. Log it and skip it quietly for this run. */
     fun onImageError(item: MediaItem, error: Throwable?) {
         if (!queue.removeIf { it.id == item.id }) return
         Log.w(MediaRepository.TAG, "Skipping unreadable image id=${item.id} name=${item.displayName}", error)
         skippedThisRun += item.id
-        _events.trySend(SwipeEvent.ImageUnreadable)
         publish()
         scheduleRefill()
     }

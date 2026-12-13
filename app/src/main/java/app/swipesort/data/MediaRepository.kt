@@ -12,16 +12,22 @@ import android.provider.MediaStore
 import android.provider.MediaStore.Images.Media
 import android.util.Log
 import androidx.core.net.toUri
+import androidx.exifinterface.media.ExifInterface
 import app.swipesort.domain.Album
 import app.swipesort.domain.Decision
 import app.swipesort.domain.MediaGateway
 import app.swipesort.domain.MediaIndexEntry
 import app.swipesort.domain.MediaItem
 import app.swipesort.domain.MoveOutcome
+import app.swipesort.domain.MoveRules
 import app.swipesort.domain.NameCollision
 import app.swipesort.domain.StackBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * All MediaStore access. Queries the aggregated "external" volume, which covers internal storage and
@@ -143,12 +149,26 @@ class MediaRepository(context: Context) : MediaGateway {
     /**
      * Moves files by changing RELATIVE_PATH (and DISPLAY_NAME on a name collision). MediaStore moves the
      * file on disk itself: no copy, no duplicate. Requires a prior grant via [writeRequest].
+     *
+     * Android refuses this for files inside another app's media folder (Android/media/<package>/, e.g.
+     * WhatsApp): "Changing ownership ... not allowed". Those fall back to [copyOne]; the original then goes to
+     * the trash in the trash step, so the end result is still one file, in the album.
      */
     override suspend fun move(batch: List<Decision>): Map<Long, MoveOutcome> = withContext(Dispatchers.IO) {
         val namesByFolder = HashMap<String, MutableSet<String>>() // "volume|folderKey" -> lowercase names
         batch.associate { d ->
             d.mediaId to runCatching { moveOne(d, namesByFolder) }.getOrElse {
                 Log.w(TAG, "Move failed for ${d.mediaId}", it)
+                MoveOutcome.Failed(it.describe())
+            }
+        }
+    }
+
+    override suspend fun copy(batch: List<Decision>): Map<Long, MoveOutcome> = withContext(Dispatchers.IO) {
+        val namesByFolder = HashMap<String, MutableSet<String>>()
+        batch.associate { d ->
+            d.mediaId to runCatching { copyOne(d, namesByFolder) }.getOrElse {
+                Log.w(TAG, "Copy failed for ${d.mediaId}", it)
                 MoveOutcome.Failed(it.describe())
             }
         }
@@ -163,6 +183,7 @@ class MediaRepository(context: Context) : MediaGateway {
         val (name, path, volume) = current
         // Already there (e.g. the app was killed right after moving it last time).
         if (StackBuilder.folderKey(path) == StackBuilder.folderKey(target)) return MoveOutcome.Moved(name, path!!)
+        if (MoveRules.requiresCopy(path)) return copyOne(d, namesByFolder)
 
         val names = namesByFolder.getOrPut("$volume|${StackBuilder.folderKey(target)}") { namesIn(volume, target) }
         var lastError: String? = null
@@ -177,8 +198,10 @@ class MediaRepository(context: Context) : MediaGateway {
             } catch (e: SecurityException) {
                 throw e
             } catch (e: Exception) {
-                // Most likely a file we could not see already uses this name: try the next suffix.
-                Log.w(TAG, "Update to $target/$newName failed for ${d.mediaId}", e)
+                Log.w(TAG, "Update to $target$newName failed for ${d.mediaId}", e)
+                if (MoveRules.isOwnershipError(e.message)) return copyOne(d, namesByFolder)
+                // Only a name clash with a file we can't see is worth another try with the next suffix.
+                if (!MoveRules.isNameClash(e.message)) return MoveOutcome.Failed(e.describe())
                 lastError = e.describe()
                 false
             }
@@ -187,6 +210,85 @@ class MediaRepository(context: Context) : MediaGateway {
             if (existingIdsBlocking(listOf(d.mediaId)).isEmpty()) return MoveOutcome.NotFound
         }
         return MoveOutcome.Failed(lastError ?: "MediaStore did not move the file to $target")
+    }
+
+    /**
+     * Copies one image into its album on the same storage volume and keeps its date. Leaves the original
+     * alone: the caller sends it to the trash afterwards. Only needs read access to the original.
+     */
+    private fun copyOne(d: Decision, namesByFolder: HashMap<String, MutableSet<String>>): MoveOutcome {
+        val target = Album.normalize(d.targetPath) ?: return MoveOutcome.Failed("no target")
+        val src = d.uri.toUri()
+        val projection = arrayOf(
+            Media.DISPLAY_NAME, Media.VOLUME_NAME, Media.MIME_TYPE, Media.DATE_TAKEN, Media.DATE_MODIFIED, Media.DATE_ADDED,
+        )
+        data class Source(val name: String, val volume: String, val mime: String?, val date: Long)
+        val source = resolver.query(src, projection, null, null)?.use { c ->
+            if (!c.moveToFirst()) return@use null
+            Source(
+                name = c.getString(0),
+                volume = c.getStringOrNull(1) ?: d.volume,
+                mime = c.getStringOrNull(2),
+                date = StackBuilder.effectiveDate(c.getLongOrNull(3), c.getLongOrNull(4), c.getLongOrNull(5)),
+            )
+        } ?: return MoveOutcome.NotFound
+
+        val names = namesByFolder.getOrPut("${source.volume}|${StackBuilder.folderKey(target)}") {
+            namesIn(source.volume, target)
+        }
+        val newName = NameCollision.resolve(source.name, names)
+        val values = ContentValues().apply {
+            put(Media.DISPLAY_NAME, newName)
+            put(Media.RELATIVE_PATH, target)
+            source.mime?.let { put(Media.MIME_TYPE, it) }
+            if (source.date > 0) put(Media.DATE_TAKEN, source.date)
+            put(Media.IS_PENDING, 1)
+        }
+        val copy = resolver.insert(Media.getContentUri(source.volume), values)
+            ?: return MoveOutcome.Failed("MediaStore refused to create $target$newName")
+        try {
+            val input = resolver.openInputStream(src) ?: throw IllegalStateException("cannot read ${source.name}")
+            input.use { i ->
+                (resolver.openOutputStream(copy, "w") ?: throw IllegalStateException("cannot write copy")).use { o ->
+                    i.copyTo(o, 64 * 1024)
+                }
+            }
+            keepDate(copy, source.mime, source.date)
+            resolver.update(copy, ContentValues().apply { put(Media.IS_PENDING, 0) }, null, null)
+            // The scan on publish may reset DATE_TAKEN for files without EXIF dates; set it again.
+            if (source.date > 0) {
+                runCatching {
+                    resolver.update(copy, ContentValues().apply { put(Media.DATE_TAKEN, source.date) }, null, null)
+                }
+            }
+        } catch (e: Exception) {
+            runCatching { resolver.delete(copy, null, null) }
+            throw e
+        }
+        // MediaStore may have adjusted the name if it still clashed with a file we could not see.
+        val finalName = resolver.query(copy, arrayOf(Media.DISPLAY_NAME), null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getStringOrNull(0) else null } ?: newName
+        names += finalName.lowercase()
+        return MoveOutcome.Copied(finalName, target, copy.toString())
+    }
+
+    /** Writes the original's date into the copy's EXIF if it has none, so galleries sort it correctly. */
+    private fun keepDate(copy: Uri, mime: String?, date: Long) {
+        if (date <= 0 || mime !in EXIF_WRITABLE) return
+        runCatching {
+            resolver.openFileDescriptor(copy, "rw")?.use { pfd ->
+                val exif = ExifInterface(pfd.fileDescriptor)
+                if (exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) != null) return@use
+                val zone = ZoneId.systemDefault()
+                val time = Instant.ofEpochMilli(date).atZone(zone)
+                val stamp = time.format(DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss", Locale.ROOT))
+                val offset = time.offset.id.let { if (it == "Z") "+00:00" else it }
+                exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, stamp)
+                exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, stamp)
+                exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL, offset)
+                exif.saveAttributes()
+            }
+        }.onFailure { Log.w(TAG, "Could not write EXIF date to $copy", it) }
     }
 
     /** Lowercase names of everything visible to us in [relativePath] on [volume]. */
@@ -230,6 +332,7 @@ class MediaRepository(context: Context) : MediaGateway {
         const val TAG = "SwipeSort"
         private const val IN_CHUNK = 500
         private const val MAX_RENAME_ATTEMPTS = 5
+        private val EXIF_WRITABLE = setOf("image/jpeg", "image/png", "image/webp")
 
         fun itemUri(volume: String, id: Long): Uri = ContentUris.withAppendedId(Media.getContentUri(volume), id)
     }

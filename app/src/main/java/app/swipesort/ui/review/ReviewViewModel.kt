@@ -10,6 +10,7 @@ import app.swipesort.data.SettingsRepository
 import app.swipesort.domain.Decision
 import app.swipesort.domain.DecisionEngine
 import app.swipesort.domain.DecisionType
+import app.swipesort.domain.MoveReport
 import app.swipesort.domain.SessionApplier
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,8 @@ data class ApplySummary(
     val trashed: Int = 0,
     val freedBytes: Long = 0,
     val trashCancelled: Boolean = false,
+    /** Copied into the album, but the original stays because the trash dialog was cancelled. */
+    val copiesAwaitingTrash: Int = 0,
 )
 
 sealed interface ApplyState {
@@ -69,7 +72,11 @@ class ReviewViewModel(
         viewModelScope.launch { if (engine.rescue(decision.mediaId)) _rescued.send(decision.displayName) }
     }
 
-    /** Moves first (one write-request dialog), then trash (one trash-request dialog). */
+    /**
+     * 1. Moves (one write-request dialog per batch).
+     * 2. Copies of files Android won't let us move, such as WhatsApp images (no dialog).
+     * 3. Trash (one trash-request dialog per batch): left-swiped photos plus originals of the copies.
+     */
     fun apply() {
         if (_state.value != ApplyState.Idle) return
         _state.value = ApplyState.Working
@@ -77,11 +84,15 @@ class ReviewViewModel(
             val plan = applier.prepare()
             steps.clear()
             plan.moveBatches.forEach { steps += Step(DecisionType.MOVE, it) }
-            plan.trashBatches.forEach { steps += Step(DecisionType.TRASH, it) }
+            copies = plan.copies
+            trashPlanned = false
             summary = ApplySummary()
             next()
         }
     }
+
+    private var copies: List<Decision> = emptyList()
+    private var trashPlanned = false
 
     fun onDialogLaunched() {
         (_state.value as? ApplyState.NeedsConsent)?.let { _state.value = it.copy(launched = true) }
@@ -95,21 +106,15 @@ class ReviewViewModel(
 
     private suspend fun handle(step: Step, granted: Boolean) {
         when (step.type) {
-            DecisionType.MOVE -> {
-                val r = applier.applyMoves(step.batch, granted)
-                summary = summary.copy(
-                    moved = summary.moved + r.moved,
-                    moveFailed = summary.moveFailed + r.failed,
-                    moveErrors = (summary.moveErrors + r.errors).distinct().take(3),
-                    movesCancelled = summary.movesCancelled || r.cancelled,
-                )
-            }
+            DecisionType.MOVE -> addMoves(applier.applyMoves(step.batch, granted))
             DecisionType.TRASH -> {
                 val r = applier.applyTrash(step.batch, granted)
                 summary = summary.copy(
+                    moved = summary.moved + r.movedViaCopy,
                     trashed = summary.trashed + r.trashed,
                     freedBytes = summary.freedBytes + r.freedBytes,
                     trashCancelled = summary.trashCancelled || r.cancelled,
+                    copiesAwaitingTrash = summary.copiesAwaitingTrash + r.copiesAwaitingTrash,
                 )
             }
             DecisionType.KEEP -> Unit
@@ -117,7 +122,26 @@ class ReviewViewModel(
         next()
     }
 
+    private fun addMoves(r: MoveReport) {
+        summary = summary.copy(
+            moved = summary.moved + r.moved,
+            moveFailed = summary.moveFailed + r.failed,
+            moveErrors = (summary.moveErrors + r.errors).distinct().take(3),
+            movesCancelled = summary.movesCancelled || r.cancelled,
+        )
+    }
+
     private suspend fun next() {
+        if (steps.isEmpty() && copies.isNotEmpty()) {
+            val batch = copies
+            copies = emptyList()
+            addMoves(applier.applyCopies(batch))
+        }
+        if (steps.isEmpty() && !trashPlanned) {
+            // Planned only now, so originals of copies made a moment ago are included.
+            trashPlanned = true
+            applier.trashBatches().forEach { steps += Step(DecisionType.TRASH, it) }
+        }
         val step = steps.removeFirstOrNull()
         if (step == null) {
             settings.startNewSession()

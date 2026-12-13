@@ -21,6 +21,9 @@ class RoomDecisionStore(private val dao: DecisionDao) : DecisionStore {
     override suspend fun markMoved(id: Long, newDisplayName: String, newRelativePath: String, completedAt: Long) =
         dao.markMoved(id, newDisplayName, newRelativePath, completedAt)
 
+    override suspend fun markCopied(id: Long, copyUri: String, newDisplayName: String, newRelativePath: String) =
+        dao.markCopied(id, copyUri, newDisplayName, newRelativePath)
+
     override suspend fun delete(ids: Collection<Long>) {
         ids.chunked(CHUNK).forEach { dao.delete(it) }
     }

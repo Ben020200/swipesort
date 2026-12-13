@@ -53,7 +53,6 @@ fun SwipeRoute(
         vm.events.collect { e ->
             val msg = when (e) {
                 SwipeEvent.AlbumNotSet -> R.string.album_not_set_hint
-                SwipeEvent.ImageUnreadable -> R.string.image_unreadable
             }
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(resources.getString(msg))

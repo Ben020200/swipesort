@@ -34,6 +34,11 @@ interface DecisionDao {
     )
     suspend fun markMoved(id: Long, name: String, path: String, at: Long)
 
+    @Query(
+        "UPDATE decisions SET copyUri = :copyUri, displayName = :name, targetPath = :path WHERE mediaId = :id",
+    )
+    suspend fun markCopied(id: Long, copyUri: String, name: String, path: String)
+
     @Query("DELETE FROM decisions WHERE mediaId IN (:ids)")
     suspend fun delete(ids: List<Long>)
 

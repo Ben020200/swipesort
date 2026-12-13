@@ -188,12 +188,19 @@ queues are simply the PENDING rows.
 - On a name collision, `_1`, `_2`, … is added before the extension.
 - A photo on the SD card moves into the album folder **on the SD card**. Android doesn't let apps move
   media between volumes, so Google Photos shows both folders under the same name.
+- **Exception: photos saved by other apps in `Android/media/<app>/`, such as WhatsApp images.** Android
+  refuses to move those ("Changing ownership … not allowed"), because they belong to that app. SwipeSort
+  copies them into the album instead, keeping the file name and date. The original then goes to "Recently
+  deleted" in the same delete dialog as the left-swiped photos, so in the end only the copy in the album is
+  left. If you cancel that dialog, the copy stays and the original remains queued; it isn't copied twice.
+  These originals don't count towards "MB freed".
 - Android only allows images under `DCIM/` and `Pictures/`. The album picker therefore lists only those folders,
   and new albums are created as `Pictures/<Name>/`. The folder appears with the first moved photo.
 
 ### Deleting
 
-- **One** `MediaStore.createTrashRequest` dialog moves all remaining left-swiped photos to the system trash.
+- **One** `MediaStore.createTrashRequest` dialog moves all remaining left-swiped photos (plus the originals of
+  copied WhatsApp photos, see above) to the system trash.
   Android keeps them there for about 30 days. Nothing is deleted permanently.
 - "MB freed" only counts files that are confirmed to be in the trash afterwards.
 

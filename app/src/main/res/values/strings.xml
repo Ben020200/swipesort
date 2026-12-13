@@ -25,7 +25,6 @@
     <string name="finish_session_count">Finish session (%1$d)</string>
     <string name="settings">Settings</string>
     <string name="file_date_hint">file date</string>
-    <string name="image_unreadable">This image can\'t be read and was skipped.</string>
     <string name="photo_cd">Photo %1$s</string>
     <string name="close">Close</string>
     <string name="back">Back</string>
@@ -57,6 +56,7 @@
     <string name="review_hint">Tap a photo to keep it after all.</string>
     <string name="review_trash_none">No photos to delete.</string>
     <string name="review_move_line">%1$d → %2$s</string>
+    <string name="review_copy_note">Android doesn\'t let apps move photos out of WhatsApp\'s and other apps\' folders. Those are copied into the album, and the original goes to “Recently deleted” in the delete step.</string>
     <string name="review_moves_header">To move</string>
     <string name="review_trash_header">To delete</string>
     <string name="review_apply">Apply changes</string>
@@ -109,5 +109,9 @@
     <plurals name="settings_folder_count">
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="result_copies_waiting">
+        <item quantity="one">%d photo was copied to its album. The original stays queued for deletion.</item>
+        <item quantity="other">%d photos were copied to their album. The originals stay queued for deletion.</item>
     </plurals>
 </resources>

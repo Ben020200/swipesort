@@ -26,6 +26,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -279,7 +280,9 @@ private fun PhotoCard(
 ) {
     val context = LocalContext.current
     val window = LocalWindowInfo.current.containerSize
-    val request = remember(item.uri, window) { cardRequest(context, item, window.width, window.height) }
+    // One silent retry before giving up on an image: errors right after start-up can be transient.
+    var attempt by remember(item.id) { mutableIntStateOf(0) }
+    val request = remember(item.uri, window, attempt) { cardRequest(context, item, window.width, window.height) }
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
@@ -290,7 +293,7 @@ private fun PhotoCard(
                 model = request,
                 contentDescription = stringResource(R.string.photo_cd, item.displayName),
                 contentScale = ContentScale.Fit,
-                onError = { onImageError(item, it.result.throwable) },
+                onError = { if (attempt == 0) attempt = 1 else onImageError(item, it.result.throwable) },
                 modifier = Modifier.fillMaxSize(),
             )
             CardInfo(item, Modifier.align(Alignment.BottomStart))

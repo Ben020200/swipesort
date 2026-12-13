@@ -8,6 +8,9 @@ interface DecisionStore {
     suspend fun pending(type: DecisionType): List<Decision>
     suspend fun markDone(ids: Collection<Long>, completedAt: Long)
     suspend fun markMoved(id: Long, newDisplayName: String, newRelativePath: String, completedAt: Long)
+
+    /** Copy made in the album; the decision stays PENDING until the original is trashed. */
+    suspend fun markCopied(id: Long, copyUri: String, newDisplayName: String, newRelativePath: String)
     suspend fun delete(ids: Collection<Long>)
 }
 
@@ -37,6 +40,14 @@ class InMemoryDecisionStore : DecisionStore {
                     status = DecisionStatus.DONE, displayName = newDisplayName,
                     targetPath = newRelativePath, completedAt = completedAt,
                 )
+            }
+            Unit
+        }
+
+    override suspend fun markCopied(id: Long, copyUri: String, newDisplayName: String, newRelativePath: String) =
+        synchronized(lock) {
+            rows[id]?.let {
+                rows[id] = it.copy(copyUri = copyUri, displayName = newDisplayName, targetPath = newRelativePath)
             }
             Unit
         }

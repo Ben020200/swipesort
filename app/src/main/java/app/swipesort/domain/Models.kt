@@ -55,6 +55,11 @@ data class Decision(
     /** Target RELATIVE_PATH for [DecisionType.MOVE], e.g. "Pictures/Holidays/". */
     val targetPath: String? = null,
     val completedAt: Long? = null,
+    /**
+     * For moves Android doesn't allow (e.g. out of WhatsApp's folder): URI of the copy already made in the
+     * album. The decision stays PENDING until the original has been moved to the trash.
+     */
+    val copyUri: String? = null,
 )
 
 /** One of the two album targets. [relativePath] always ends with '/', e.g. "Pictures/Holidays/". */
@@ -92,4 +97,20 @@ object AlbumNames {
     fun validate(input: String): String? = input.trim().takeIf { allowed.matches(it) && it.isNotBlank() }
 
     fun newAlbum(input: String): Album? = validate(input)?.let { Album("Pictures/$it/") }
+}
+
+object MoveRules {
+    /**
+     * Files inside another app's media folder (Android/media/<package>/, e.g. WhatsApp) belong to that app.
+     * MediaStore refuses to move them out ("Changing ownership ... not allowed"), so they are copied into the
+     * album and the original goes to the trash instead.
+     */
+    fun requiresCopy(relativePath: String?): Boolean = StackBuilder.folderKey(relativePath).startsWith("android/")
+
+    /** The error MediaStore throws for such a move, in case a path we didn't expect is affected. */
+    fun isOwnershipError(message: String?): Boolean = message?.contains("ownership", ignoreCase = true) == true
+
+    /** Errors that suggest the target name is taken by a file we can't see, so another suffix may work. */
+    fun isNameClash(message: String?): Boolean =
+        message != null && listOf("exist", "unique", "collision", "duplicate").any { message.contains(it, ignoreCase = true) }
 }
