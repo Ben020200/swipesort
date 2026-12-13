@@ -186,7 +186,11 @@ A session starts when the previous one is finished.
 
 ## Known limitations
 
-- The app is tested on an Android 11 emulator only so far. Please report odd behaviour on specific phones
-  (Samsung, Xiaomi, … sometimes behave differently with MediaStore).
+- Tested end to end on an Android 11 emulator: permission denial and the settings link, swiping, buttons,
+  fullscreen, skipping a corrupt JPEG, review and rescue, the write dialog (cancelled, then allowed), a real
+  move with a `_1` rename, the trash dialog, a queued photo deleted outside the app, restart, and German UI.
+  The Android 13/14 permission paths (`READ_MEDIA_IMAGES`, partial "Select photos" access) are implemented
+  but not yet run on a device. Phones from Samsung, Xiaomi and others sometimes behave differently with
+  MediaStore, so please report anything odd.
 - If you edit a photo in another app after deciding on it, the decision still applies to that MediaStore item.
 - A photo restored from "Recently deleted" stays marked as sorted and won't come back into the stack.

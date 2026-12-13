@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.MediaStore.Images.Media
 import android.util.Log
+import androidx.core.net.toUri
 import app.swipesort.domain.Album
 import app.swipesort.domain.Decision
 import app.swipesort.domain.MediaGateway
@@ -155,7 +156,7 @@ class MediaRepository(context: Context) : MediaGateway {
 
     private fun moveOne(d: Decision, namesByFolder: HashMap<String, MutableSet<String>>): MoveOutcome {
         val target = Album.normalize(d.targetPath) ?: return MoveOutcome.Failed("no target")
-        val uri = Uri.parse(d.uri)
+        val uri = d.uri.toUri()
         val current = resolver.query(uri, arrayOf(Media.DISPLAY_NAME, Media.RELATIVE_PATH, Media.VOLUME_NAME), null, null)
             ?.use { c -> if (c.moveToFirst()) Triple(c.getString(0), c.getStringOrNull(1), c.getString(2)) else null }
             ?: return MoveOutcome.NotFound
@@ -205,11 +206,11 @@ class MediaRepository(context: Context) : MediaGateway {
 
     /** One system dialog asking to modify all [uris]. */
     fun writeRequest(uris: List<String>): IntentSender =
-        MediaStore.createWriteRequest(resolver, uris.map(Uri::parse)).intentSender
+        MediaStore.createWriteRequest(resolver, uris.map { it.toUri() }).intentSender
 
     /** One system dialog moving all [uris] to the recoverable system trash ("Recently deleted"). */
     fun trashRequest(uris: List<String>): IntentSender =
-        MediaStore.createTrashRequest(resolver, uris.map(Uri::parse), true).intentSender
+        MediaStore.createTrashRequest(resolver, uris.map { it.toUri() }, true).intentSender
 
     private fun queryIn(uri: Uri, projection: Array<String>, ids: List<Long>, extra: Bundle.() -> Unit = {}): Cursor? {
         val args = Bundle().apply {

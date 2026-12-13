@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,7 +98,7 @@ fun SwipeDeck(
     BoxWithConstraints(modifier) {
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
-        var topProgress by remember { mutableStateOf(0f) }
+        var topProgress by remember { mutableFloatStateOf(0f) }
 
         // Draw bottom-up: second card first, then the top card.
         cards.take(2).asReversed().forEach { item ->

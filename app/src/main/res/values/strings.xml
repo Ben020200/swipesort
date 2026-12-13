@@ -30,7 +30,6 @@
     <string name="close">Close</string>
     <string name="back">Back</string>
     <string name="cancel">Cancel</string>
-    <string name="ok">OK</string>
 
     <!-- Stats -->
     <string name="stats_left">Left</string>
@@ -41,7 +40,10 @@
 
     <!-- Leaving with pending items -->
     <string name="leave_title">Finish session?</string>
-    <string name="leave_body">%1$d photos are waiting to be deleted or moved. Finish the session now? If you leave, they stay queued for next time.</string>
+    <plurals name="leave_body">
+        <item quantity="one">%1$d photo is waiting to be deleted or moved. Finish the session now? If you leave, it stays queued for next time.</item>
+        <item quantity="other">%1$d photos are waiting to be deleted or moved. Finish the session now? If you leave, they stay queued for next time.</item>
+    </plurals>
     <string name="leave_finish">Finish now</string>
     <string name="leave_later">Leave</string>
 

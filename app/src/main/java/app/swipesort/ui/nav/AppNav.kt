@@ -6,6 +6,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import app.swipesort.R
@@ -62,7 +63,8 @@ fun AppNav(container: AppContainer) {
 @Composable
 private fun FirstRunNote(settings: SettingsRepository) {
     // null until DataStore answered, so the dialog never flashes for returning users.
-    val shown by settings.firstRunNoteShown.map<Boolean, Boolean?> { it }.collectAsState(initial = null)
+    val flow = remember(settings) { settings.firstRunNoteShown.map<Boolean, Boolean?> { it } }
+    val shown by flow.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
     if (shown == false) {
         AlertDialog(

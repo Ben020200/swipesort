@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,7 +67,7 @@ fun SwipeRoute(
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text(stringResource(R.string.leave_title)) },
-            text = { Text(stringResource(R.string.leave_body, pending)) },
+            text = { Text(pluralStringResource(R.plurals.leave_body, pending, pending)) },
             confirmButton = {
                 TextButton(onClick = { confirmLeave = false; onFinishSession() }) {
                     Text(stringResource(R.string.leave_finish))

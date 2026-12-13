@@ -28,7 +28,6 @@
     <string name="close">Schließen</string>
     <string name="back">Zurück</string>
     <string name="cancel">Abbrechen</string>
-    <string name="ok">OK</string>
 
     <!-- Stats -->
     <string name="stats_left">Übrig</string>
@@ -39,7 +38,10 @@
 
     <!-- Leaving with pending items -->
     <string name="leave_title">Sitzung beenden?</string>
-    <string name="leave_body">%1$d Fotos warten darauf, gelöscht oder verschoben zu werden. Sitzung jetzt beenden? Wenn du gehst, bleiben sie für das nächste Mal vorgemerkt.</string>
+    <plurals name="leave_body">
+        <item quantity="one">%1$d Foto wartet darauf, gelöscht oder verschoben zu werden. Sitzung jetzt beenden? Wenn du gehst, bleibt es für das nächste Mal vorgemerkt.</item>
+        <item quantity="other">%1$d Fotos warten darauf, gelöscht oder verschoben zu werden. Sitzung jetzt beenden? Wenn du gehst, bleiben sie für das nächste Mal vorgemerkt.</item>
+    </plurals>
     <string name="leave_finish">Jetzt beenden</string>
     <string name="leave_later">Verlassen</string>
 
