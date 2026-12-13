@@ -13,6 +13,7 @@ import app.swipesort.domain.StackBuilder
 import app.swipesort.domain.SwipeDirection
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +46,11 @@ class SwipeViewModel(
     private val media: MediaRepository,
     private val settings: SettingsRepository,
     private val engine: DecisionEngine,
+    pendingCount: Flow<Int>,
 ) : ViewModel() {
+
+    /** Photos waiting for the end-of-session batch (trash + moves). */
+    val pending: StateFlow<Int> = pendingCount.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private val _deck = MutableStateFlow<DeckState>(DeckState.Loading)
     val deck: StateFlow<DeckState> = _deck.asStateFlow()

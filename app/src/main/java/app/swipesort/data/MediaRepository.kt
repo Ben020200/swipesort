@@ -2,15 +2,22 @@ package app.swipesort.data
 
 import android.content.ContentResolver
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.content.IntentSender
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.MediaStore.Images.Media
 import android.util.Log
+import app.swipesort.domain.Album
+import app.swipesort.domain.Decision
+import app.swipesort.domain.MediaGateway
 import app.swipesort.domain.MediaIndexEntry
 import app.swipesort.domain.MediaItem
+import app.swipesort.domain.MoveOutcome
+import app.swipesort.domain.NameCollision
 import app.swipesort.domain.StackBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,7 +26,7 @@ import kotlinx.coroutines.withContext
  * All MediaStore access. Queries the aggregated "external" volume, which covers internal storage and
  * SD cards. Trashed and pending items are excluded by MediaStore's defaults on API 30+.
  */
-class MediaRepository(context: Context) {
+class MediaRepository(context: Context) : MediaGateway {
 
     private val resolver: ContentResolver = context.contentResolver
     private val images: Uri = Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -112,6 +119,98 @@ class MediaRepository(context: Context) {
         out
     }
 
+    override suspend fun existingIds(ids: Collection<Long>): Set<Long> = withContext(Dispatchers.IO) {
+        val out = HashSet<Long>()
+        for (chunk in ids.distinct().chunked(IN_CHUNK)) {
+            queryIn(images, arrayOf(Media._ID), chunk)?.use { c -> while (c.moveToNext()) out += c.getLong(0) }
+        }
+        out
+    }
+
+    override suspend fun trashedIds(ids: Collection<Long>): Set<Long>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val out = HashSet<Long>()
+            for (chunk in ids.distinct().chunked(IN_CHUNK)) {
+                queryIn(images, arrayOf(Media._ID), chunk) {
+                    putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+                }?.use { c -> while (c.moveToNext()) out += c.getLong(0) }
+            }
+            out
+        }.onFailure { Log.w(TAG, "Could not verify trashed items", it) }.getOrNull()
+    }
+
+    /**
+     * Moves files by changing RELATIVE_PATH (and DISPLAY_NAME on a name collision). MediaStore moves the
+     * file on disk itself: no copy, no duplicate. Requires a prior grant via [writeRequest].
+     */
+    override suspend fun move(batch: List<Decision>): Map<Long, MoveOutcome> = withContext(Dispatchers.IO) {
+        val namesByFolder = HashMap<String, MutableSet<String>>() // "volume|folderKey" -> lowercase names
+        batch.associate { d ->
+            d.mediaId to runCatching { moveOne(d, namesByFolder) }.getOrElse {
+                Log.w(TAG, "Move failed for ${d.mediaId}", it)
+                MoveOutcome.Failed(it.message ?: it.javaClass.simpleName)
+            }
+        }
+    }
+
+    private fun moveOne(d: Decision, namesByFolder: HashMap<String, MutableSet<String>>): MoveOutcome {
+        val target = Album.normalize(d.targetPath) ?: return MoveOutcome.Failed("no target")
+        val uri = Uri.parse(d.uri)
+        val current = resolver.query(uri, arrayOf(Media.DISPLAY_NAME, Media.RELATIVE_PATH, Media.VOLUME_NAME), null, null)
+            ?.use { c -> if (c.moveToFirst()) Triple(c.getString(0), c.getStringOrNull(1), c.getString(2)) else null }
+            ?: return MoveOutcome.NotFound
+        val (name, path, volume) = current
+        // Already there (e.g. the app was killed right after moving it last time).
+        if (StackBuilder.folderKey(path) == StackBuilder.folderKey(target)) return MoveOutcome.Moved(name, path!!)
+
+        val names = namesByFolder.getOrPut("$volume|${StackBuilder.folderKey(target)}") { namesIn(volume, target) }
+        repeat(MAX_RENAME_ATTEMPTS) {
+            val newName = NameCollision.resolve(name, names)
+            val values = ContentValues().apply {
+                put(Media.RELATIVE_PATH, target)
+                if (newName != name) put(Media.DISPLAY_NAME, newName)
+            }
+            val updated = try {
+                resolver.update(uri, values, null, null) > 0
+            } catch (e: SecurityException) {
+                throw e
+            } catch (e: Exception) {
+                // Most likely a file we could not see already uses this name: try the next suffix.
+                Log.w(TAG, "Update to $target/$newName failed for ${d.mediaId}", e)
+                false
+            }
+            names += newName.lowercase()
+            if (updated) return MoveOutcome.Moved(newName, target)
+            if (existingIdsBlocking(listOf(d.mediaId)).isEmpty()) return MoveOutcome.NotFound
+        }
+        return MoveOutcome.Failed("could not find a free name in $target")
+    }
+
+    /** Lowercase names of everything visible to us in [relativePath] on [volume]. */
+    private fun namesIn(volume: String, relativePath: String): MutableSet<String> {
+        val out = HashSet<String>()
+        resolver.query(
+            MediaStore.Files.getContentUri(volume),
+            arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+            "${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+            arrayOf(relativePath),
+            null,
+        )?.use { c -> while (c.moveToNext()) c.getStringOrNull(0)?.let { out += it.lowercase() } }
+        return out
+    }
+
+    private fun existingIdsBlocking(ids: List<Long>): Set<Long> =
+        queryIn(images, arrayOf(Media._ID), ids)?.use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
+            ?: emptySet()
+
+    /** One system dialog asking to modify all [uris]. */
+    fun writeRequest(uris: List<String>): IntentSender =
+        MediaStore.createWriteRequest(resolver, uris.map(Uri::parse)).intentSender
+
+    /** One system dialog moving all [uris] to the recoverable system trash ("Recently deleted"). */
+    fun trashRequest(uris: List<String>): IntentSender =
+        MediaStore.createTrashRequest(resolver, uris.map(Uri::parse), true).intentSender
+
     private fun queryIn(uri: Uri, projection: Array<String>, ids: List<Long>, extra: Bundle.() -> Unit = {}): Cursor? {
         val args = Bundle().apply {
             putString(
@@ -127,6 +226,7 @@ class MediaRepository(context: Context) {
     companion object {
         const val TAG = "SwipeSort"
         private const val IN_CHUNK = 500
+        private const val MAX_RENAME_ATTEMPTS = 5
 
         fun itemUri(volume: String, id: Long): Uri = ContentUris.withAppendedId(Media.getContentUri(volume), id)
     }
