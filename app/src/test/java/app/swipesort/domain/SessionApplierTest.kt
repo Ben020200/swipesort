@@ -120,7 +120,7 @@ class SessionApplierTest {
         gw.existing.remove(2)
         gw.failMoves += 3
         val r = applier.applyMoves(plan.moveBatches[0], granted = true)
-        assertEquals(MoveReport(moved = 1, failed = 1, dropped = 1, cancelled = false), r)
+        assertEquals(MoveReport(moved = 1, failed = 1, dropped = 1, cancelled = false, errors = listOf("boom")), r)
         assertEquals(listOf(3L), engine.pendingMoves().map { it.mediaId })
         assertFalse(2L in store.decidedIds())
     }

@@ -65,6 +65,7 @@
     <string name="result_title">Sitzung beendet</string>
     <string name="result_moves_cancelled">Das Verschieben wurde abgebrochen. Diese Fotos bleiben für die nächste Sitzung vorgemerkt.</string>
     <string name="result_trash_cancelled">Das Löschen wurde abgebrochen. Diese Fotos bleiben für die nächste Sitzung vorgemerkt.</string>
+    <string name="result_error_reason">Grund: %1$s</string>
     <string name="result_nothing">Es waren keine Änderungen nötig.</string>
     <string name="continue_sorting">Weiter sortieren</string>
     <plurals name="review_trash_count">

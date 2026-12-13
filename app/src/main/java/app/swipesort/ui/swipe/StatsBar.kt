@@ -23,11 +23,11 @@ import java.text.NumberFormat
 fun StatsBar(stats: Stats?, modifier: Modifier = Modifier) {
     val nf = NumberFormat.getIntegerInstance()
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             Stat(stats?.remaining?.let(nf::format) ?: "–", stringResource(R.string.stats_left), Modifier.weight(1f))
             Stat(stats?.sortedThisSession?.let(nf::format) ?: "–", stringResource(R.string.stats_session), Modifier.weight(1f))
             Stat(stats?.sortedTotal?.let(nf::format) ?: "–", stringResource(R.string.stats_total), Modifier.weight(1f))

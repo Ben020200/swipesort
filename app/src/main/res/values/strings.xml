@@ -67,6 +67,7 @@
     <string name="result_title">Session finished</string>
     <string name="result_moves_cancelled">Moving was cancelled. Those photos stay queued for the next session.</string>
     <string name="result_trash_cancelled">Deleting was cancelled. Those photos stay queued for the next session.</string>
+    <string name="result_error_reason">Reason: %1$s</string>
     <string name="result_nothing">No changes were needed.</string>
     <string name="continue_sorting">Continue sorting</string>
     <plurals name="review_trash_count">

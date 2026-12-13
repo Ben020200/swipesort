@@ -79,7 +79,7 @@ fun DeckArea(
                     onSwiped = onSwiped,
                     onTap = { fullscreen = it },
                     onImageError = onImageError,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                 )
                 ActionRow(albums, onAction = controller::swipe)
             }
@@ -91,7 +91,7 @@ fun DeckArea(
 @Composable
 private fun ActionRow(albums: AlbumConfig, onAction: (SwipeDirection) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -124,7 +124,7 @@ private fun ActionButton(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         FilledTonalIconButton(
             onClick = onClick,
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(46.dp),
             colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = color.copy(alpha = 0.18f),
                 contentColor = color,

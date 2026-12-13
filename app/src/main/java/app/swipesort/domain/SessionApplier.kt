@@ -18,7 +18,14 @@ sealed interface MoveOutcome {
     data class Failed(val reason: String) : MoveOutcome
 }
 
-data class MoveReport(val moved: Int, val failed: Int, val dropped: Int, val cancelled: Boolean)
+data class MoveReport(
+    val moved: Int,
+    val failed: Int,
+    val dropped: Int,
+    val cancelled: Boolean,
+    /** Distinct failure reasons, for showing the user why a move didn't happen. */
+    val errors: List<String> = emptyList(),
+)
 
 data class TrashReport(
     val trashed: Int,
@@ -70,6 +77,7 @@ class SessionApplier(
         val outcomes = gateway.move(batch)
         var moved = 0
         var failed = 0
+        val errors = linkedSetOf<String>()
         val dropped = mutableListOf<Long>()
         val now = clock()
         for (d in batch) {
@@ -79,11 +87,14 @@ class SessionApplier(
                     moved++
                 }
                 MoveOutcome.NotFound -> dropped += d.mediaId
-                is MoveOutcome.Failed -> failed++ // stays PENDING, retried next session
+                is MoveOutcome.Failed -> { // stays PENDING, retried next session
+                    failed++
+                    errors += o.reason
+                }
             }
         }
         if (dropped.isNotEmpty()) store.delete(dropped)
-        return MoveReport(moved, failed, dropped.size, cancelled = false)
+        return MoveReport(moved, failed, dropped.size, cancelled = false, errors = errors.toList())
     }
 
     suspend fun applyTrash(batch: List<Decision>, granted: Boolean): TrashReport {

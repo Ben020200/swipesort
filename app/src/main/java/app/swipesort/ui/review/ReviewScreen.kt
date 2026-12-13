@@ -223,6 +223,13 @@ private fun ResultContent(summary: ApplySummary, onDone: () -> Unit) {
                 if (summary.moved > 0) Text(pluralStringResource(R.plurals.result_moved, summary.moved, summary.moved))
                 if (summary.moveFailed > 0) {
                     Text(pluralStringResource(R.plurals.result_move_failed, summary.moveFailed, summary.moveFailed))
+                    summary.moveErrors.forEach {
+                        Text(
+                            stringResource(R.string.result_error_reason, it),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
                 if (summary.movesCancelled) Text(stringResource(R.string.result_moves_cancelled))
                 if (summary.trashed > 0) {

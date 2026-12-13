@@ -9,10 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -283,7 +282,7 @@ private fun PhotoCard(
     val request = remember(item.uri, window) { cardRequest(context, item, window.width, window.height) }
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
     ) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -302,21 +301,23 @@ private fun PhotoCard(
 
 @Composable
 private fun CardInfo(item: MediaItem, modifier: Modifier = Modifier) {
-    Column(
+    Row(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Bottom,
     ) {
         val date = MediaFormat.dateTime(item.date)
         Text(
             if (item.dateIsTaken) date else "$date (${stringResource(R.string.file_date_hint)})",
             color = Color.White,
             style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
         )
         Text(
-            "${item.relativePath.orEmpty().trimEnd('/')} · ${stringResource(R.string.size_mb, MediaFormat.megabytes(item.sizeBytes))}",
+            stringResource(R.string.size_mb, MediaFormat.megabytes(item.sizeBytes)),
             color = Color.White.copy(alpha = 0.8f),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,

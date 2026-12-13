@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 data class ApplySummary(
     val moved: Int = 0,
     val moveFailed: Int = 0,
+    val moveErrors: List<String> = emptyList(),
     val movesCancelled: Boolean = false,
     val trashed: Int = 0,
     val freedBytes: Long = 0,
@@ -99,6 +100,7 @@ class ReviewViewModel(
                 summary = summary.copy(
                     moved = summary.moved + r.moved,
                     moveFailed = summary.moveFailed + r.failed,
+                    moveErrors = (summary.moveErrors + r.errors).distinct().take(3),
                     movesCancelled = summary.movesCancelled || r.cancelled,
                 )
             }

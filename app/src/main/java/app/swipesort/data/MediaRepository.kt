@@ -149,7 +149,7 @@ class MediaRepository(context: Context) : MediaGateway {
         batch.associate { d ->
             d.mediaId to runCatching { moveOne(d, namesByFolder) }.getOrElse {
                 Log.w(TAG, "Move failed for ${d.mediaId}", it)
-                MoveOutcome.Failed(it.message ?: it.javaClass.simpleName)
+                MoveOutcome.Failed(it.describe())
             }
         }
     }
@@ -165,6 +165,7 @@ class MediaRepository(context: Context) : MediaGateway {
         if (StackBuilder.folderKey(path) == StackBuilder.folderKey(target)) return MoveOutcome.Moved(name, path!!)
 
         val names = namesByFolder.getOrPut("$volume|${StackBuilder.folderKey(target)}") { namesIn(volume, target) }
+        var lastError: String? = null
         repeat(MAX_RENAME_ATTEMPTS) {
             val newName = NameCollision.resolve(name, names)
             val values = ContentValues().apply {
@@ -178,13 +179,14 @@ class MediaRepository(context: Context) : MediaGateway {
             } catch (e: Exception) {
                 // Most likely a file we could not see already uses this name: try the next suffix.
                 Log.w(TAG, "Update to $target/$newName failed for ${d.mediaId}", e)
+                lastError = e.describe()
                 false
             }
             names += newName.lowercase()
             if (updated) return MoveOutcome.Moved(newName, target)
             if (existingIdsBlocking(listOf(d.mediaId)).isEmpty()) return MoveOutcome.NotFound
         }
-        return MoveOutcome.Failed("could not find a free name in $target")
+        return MoveOutcome.Failed(lastError ?: "MediaStore did not move the file to $target")
     }
 
     /** Lowercase names of everything visible to us in [relativePath] on [volume]. */
@@ -232,6 +234,8 @@ class MediaRepository(context: Context) : MediaGateway {
         fun itemUri(volume: String, id: Long): Uri = ContentUris.withAppendedId(Media.getContentUri(volume), id)
     }
 }
+
+private fun Throwable.describe(): String = listOfNotNull(javaClass.simpleName, message).joinToString(": ")
 
 internal fun Cursor.getStringOrNull(i: Int): String? = if (isNull(i)) null else getString(i)
 internal fun Cursor.getLongOrNull(i: Int): Long? = if (isNull(i)) null else getLong(i)
