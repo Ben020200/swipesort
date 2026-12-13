@@ -2,9 +2,10 @@ package app.swipesort
 
 import android.app.Application
 import app.swipesort.data.MediaRepository
+import app.swipesort.data.RoomDecisionStore
 import app.swipesort.data.SettingsRepository
+import app.swipesort.data.db.AppDatabase
 import app.swipesort.domain.DecisionEngine
-import app.swipesort.domain.InMemoryDecisionStore
 
 class SwipeSortApp : Application() {
     lateinit var container: AppContainer
@@ -20,6 +21,7 @@ class SwipeSortApp : Application() {
 class AppContainer(app: Application) {
     val media = MediaRepository(app)
     val settings = SettingsRepository(app)
-    val store = InMemoryDecisionStore()
+    private val db = AppDatabase.create(app)
+    val store = RoomDecisionStore(db.decisions())
     val engine = DecisionEngine(store)
 }
