@@ -54,7 +54,7 @@
     <string name="review_hint">Tippe auf ein Foto, um es doch zu behalten.</string>
     <string name="review_trash_none">Keine Fotos zum Löschen.</string>
     <string name="review_move_line">%1$d → %2$s</string>
-    <string name="review_copy_note">Android erlaubt Apps nicht, Fotos aus den Ordnern von WhatsApp und anderen Apps zu verschieben. Diese werden ins Album kopiert, und das Original kommt im Lösch-Schritt in „Zuletzt gelöscht“.</string>
+    <string name="review_copy_note">Android erlaubt Apps nicht, Fotos aus den Ordnern von WhatsApp und anderen Apps zu verschieben. Diese werden ins Album kopiert, und das Original kommt im Lösch-Schritt in „Kürzlich gelöscht“.</string>
     <string name="review_moves_header">Zum Verschieben</string>
     <string name="review_trash_header">Zum Löschen</string>
     <string name="review_apply">Änderungen anwenden</string>
