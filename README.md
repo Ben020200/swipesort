@@ -102,6 +102,35 @@ Without `keystore.properties`, `assembleRelease` produces an unsigned APK that c
 
 In Android Studio: **Build → Generate Signed App Bundle / APK → APK** works too. Use the same keystore.
 
+### Building in GitHub Actions
+
+`.github/workflows/release-apk.yml` runs the unit tests and builds the release APK on every push to `main`
+and on every pull request. The APK is attached to the run under **Actions → (run) → Artifacts**.
+
+**One-time setup: signing secrets.** Without these secrets, CI builds an *unsigned* APK that can't be installed.
+In the repo, open **Settings → Secrets and variables → Actions → New repository secret** and add:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | the keystore file as Base64: `base64 -w0 swipesort-release.jks` (macOS: `base64 -i swipesort-release.jks`) |
+| `KEYSTORE_PASSWORD` | the store password |
+| `KEY_ALIAS` | the key alias, e.g. `swipesort` |
+| `KEY_PASSWORD` | the key password |
+
+Use the **same** keystore as for local builds, so CI and local APKs can update each other.
+
+**Publishing a release:**
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, e.g. `versionName = "0.2.0"`, and push.
+2. Tag that commit with the same version and push the tag:
+   ```sh
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+3. CI builds the signed APK and creates a GitHub Release `v0.2.0` with `SwipeSort-v0.2.0.apk` attached.
+   Send your friends the release link.
+
+The tag build fails on purpose if the tag doesn't match `versionName`, or if the signing secrets are missing.
+
 ### Install via USB (adb)
 
 ```sh
