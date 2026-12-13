@@ -84,3 +84,12 @@ data class AlbumConfig(val up: Album?, val down: Album?) {
 }
 
 data class FolderInfo(val relativePath: String, val count: Int)
+
+object AlbumNames {
+    private val allowed = Regex("^[\\p{L}\\p{N} _\\-]{1,60}$")
+
+    /** Trimmed name if usable as a folder name under Pictures/, else null. */
+    fun validate(input: String): String? = input.trim().takeIf { allowed.matches(it) && it.isNotBlank() }
+
+    fun newAlbum(input: String): Album? = validate(input)?.let { Album("Pictures/$it/") }
+}
